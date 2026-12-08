@@ -70,6 +70,7 @@ textarea{min-height:110px;resize:vertical}
 @keyframes sp{to{transform:rotate(360deg)}}
 .item{padding:12px 0;border-bottom:1px solid rgba(0,229,255,.12)}
 .item:last-child{border-bottom:none}
+.contact-icon{font-size:1.6rem;margin-right:6px}
 </style></head>
 <body>
 
@@ -103,7 +104,7 @@ textarea{min-height:110px;resize:vertical}
 <section id="app" class="hidden">
   <nav id="nav"></nav>
   <main>
-    <div id="tab-notice"><div class="card loading-box">Đang tải...</div></div>
+    <div id="tab-notice"></div>
     <div id="tab-contact" class="hidden"></div>
     <div id="tab-complaint" class="hidden">
       <div class="card">
@@ -125,9 +126,9 @@ textarea{min-height:110px;resize:vertical}
 // ===== CẤU HÌNH =====
 const API_URL = "https://script.google.com/macros/s/AKfycbwHv5ZS5-Edlr3rt5-gxLwdbz4wgFW2CGs1sNGYMpQyQXB4Uw9zcAwK3DtsHyBaOLK3/exec";
 
-// ===== BÁO LỖI TRÊN TRANG (để debug) =====
+// ===== BÁO LỖI TRÊN TRANG =====
 function showError(msg) {
-  const b = document.getElementById("errbox");
+  const b = $("errbox");
   b.style.display = "block";
   b.textContent = "⚠️ " + msg;
 }
@@ -137,6 +138,13 @@ window.addEventListener("unhandledrejection", e => showError("Lỗi: " + (e.reas
 // ===== TIỆN ÍCH =====
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Sheet có thể trả số điện thoại dạng số (mất số 0 đầu), nên luôn chuyển về chuỗi
+function cleanPhone(v) {
+  let p = String(v ?? "").replace(/\D/g, "");
+  if (p && p.length === 9) p = "0" + p; // 397602445 -> 0397602445
+  return p;
+}
 
 let session = null;
 try { session = JSON.parse(sessionStorage.getItem("session") || "null"); } catch (e) {}
@@ -153,7 +161,7 @@ async function api(action, data = {}) {
   }
 }
 
-// Bọc thao tác của nút: hiện vòng xoay, khóa nút, tự khôi phục khi xong
+// Bọc nút bấm: hiện vòng xoay, khóa nút, tự khôi phục khi xong
 async function busy(btn, fn) {
   if (btn) {
     if (btn.disabled) return;
@@ -209,17 +217,17 @@ async function start() {
   $("home").classList.add("hidden");
   $("app").classList.remove("hidden");
 
-  // Từng phần được bọc riêng để một phần lỗi không làm trống cả trang
-  safe(buildNav);
-  safe(renderNotices);
-  safe(renderContact);
-  if (canPost()) safe(renderPost);
-  if (session.role === "admin") safe(renderAdmin);
+  safe("nav", buildNav);
+  safe("thông báo", renderNotices);
+  safe("liên hệ", renderContact);
+  if (canPost()) safe("đăng thông báo", renderPost);
+  if (session.role === "admin") safe("quản trị", renderAdmin);
   showTab("notice");
 }
 
-function safe(fn) {
-  try { fn(); } catch (e) { showError("Lỗi hiển thị (" + fn.name + "): " + e.message); }
+// Bọc từng phần để một phần lỗi không làm trống cả trang
+function safe(name, fn) {
+  try { fn(); } catch (e) { showError("Lỗi hiển thị phần " + name + ": " + e.message); }
 }
 
 const canPost = () => session.role === "admin" || session.role === "cbl";
@@ -253,17 +261,15 @@ function renderNotices() {
 function renderContact() {
   const s = state.settings;
   const items = [
-    [s.gvcnName || "Giáo viên chủ nhiệm", "Liên hệ khi cần trao đổi về học tập, nề nếp.", s.gvcnPhone, "👩‍🏫"],
-    [s.devName || "Người phát triển web", "Liên hệ khi web có lỗi hoặc cần hỗ trợ.", s.devPhone, "🧑‍💻"]
+    [s.gvcnName || "Giáo viên chủ nhiệm", "Liên hệ khi cần trao đổi về học tập, nề nếp.", cleanPhone(s.gvcnPhone), "👩‍🏫"],
+    [s.devName || "Người phát triển web", "Liên hệ khi web có lỗi hoặc cần hỗ trợ.", cleanPhone(s.devPhone), "🧑‍💻"]
   ];
-  $("tab-contact").innerHTML = items.map(([name, desc, phone, icon]) => {
-    const p = (phone || "").replace(/\s/g, "");
-    return `<div class="card row">
-      <div><h2>${icon} ${esc(name)}</h2><div class="muted">${esc(desc)}</div></div>
+  $("tab-contact").innerHTML = items.map(([name, desc, p, icon]) => `
+    <div class="card row">
+      <div><h2><span class="contact-icon">${icon}</span>${esc(name)}</h2><div class="muted">${esc(desc)}</div></div>
       ${p ? `<a class="btn" href="https://zalo.me/${esc(p)}" target="_blank" rel="noopener">Nhắn Zalo</a>`
           : '<span class="muted">Chưa có SĐT</span>'}
-    </div>`;
-  }).join("");
+    </div>`).join("");
 }
 
 // ===== ĐĂNG THÔNG BÁO (admin + CBL) =====
@@ -328,7 +334,7 @@ function renderAdmin() {
                   ["devName", "Tên người phát triển"], ["devPhone", "SĐT Zalo người phát triển"], ["primaryColor", "Màu neon (ví dụ #00e5ff)"]];
   $("tab-admin").innerHTML = `
     <div class="card"><h2>⚙️ Cài đặt nội dung</h2>
-      ${fields.map(([k, l]) => `<input data-key="${k}" placeholder="${l}" value="${esc(s[k] || "")}">`).join("")}
+      ${fields.map(([k, l]) => `<input data-key="${k}" placeholder="${l}" value="${esc(k.endsWith("Phone") ? cleanPhone(s[k]) : (s[k] || ""))}">`).join("")}
       <button class="btn" onclick="saveSettings(this)">Lưu cài đặt</button>
       <div class="msg" id="setMsg"></div>
     </div>
