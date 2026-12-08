@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lớp 7/2</title>
+<style>
+:root{--main:#4f46e5;--bg:#f3f4f9;--text:#1f2937;--muted:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:linear-gradient(135deg,var(--main),#7c3aed);color:#fff;padding:22px 16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+header h1{margin:0;font-size:1.5rem;letter-spacing:.3px}
+header .sub{font-size:.85rem;opacity:.85;margin-top:4px}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px;background:#fff;position:sticky;top:0;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+nav button{border:none;background:#eef2ff;color:var(--main);padding:8px 14px;border-radius:20px;cursor:pointer;font-weight:600;font-size:.92rem;transition:.2s}
+nav button:hover{transform:translateY(-1px)}
+nav button.active{background:var(--main);color:#fff}
+nav button.out{background:#fee2e2;color:#b91c1c}
+main{max-width:720px;margin:18px auto;padding:0 14px 40px}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);animation:fade .35s ease}
+.card h2{margin:0 0 8px;font-size:1.08rem}
+.muted{color:var(--muted);font-size:.88rem}
+.date{color:var(--muted);font-size:.8rem;margin-bottom:4px}
+.notice-body{line-height:1.6;margin-top:6px;white-space:pre-wrap}
+input,textarea{width:100%;padding:10px 12px;margin:6px 0;border:1px solid #d1d5db;border-radius:10px;font-size:1rem;font-family:inherit;transition:border .2s}
+input:focus,textarea:focus{outline:none;border-color:var(--main)}
+textarea{min-height:110px;resize:vertical}
+.btn{background:var(--main);color:#fff;border:none;padding:10px 18px;border-radius:10px;cursor:pointer;margin-top:6px;font-size:.95rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;transition:opacity .2s,transform .1s}
+.btn:hover{opacity:.92}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.7;cursor:not-allowed}
+.btn.red{background:#dc2626}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.msg{font-size:.9rem;min-height:1.3em;margin-top:6px}
+.err{color:#dc2626}.ok{color:#16a34a}
+.hidden{display:none!important}
+.link{color:var(--main);cursor:pointer;font-weight:600}
+.empty{text-align:center;padding:30px 10px}
+.loading-box{display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;color:var(--muted)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;margin-right:8px;vertical-align:-2px}
+.spin.dark{border:2px solid #c7d2fe;border-top-color:var(--main)}
+#loader{position:fixed;inset:0;background:rgba(243,244,249,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:99;color:var(--muted)}
+.spin.big{width:42px;height:42px;border-width:4px;margin:0}
+.spin.big.dark{border-color:#c7d2fe;border-top-color:var(--main)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.item{padding:10px 0;border-bottom:1px solid #f1f1f5}
+.item:last-child{border-bottom:none}
+</style></head>
+<body>
+
+<header><h1 id="title">Lớp 7/2</h1><div class="sub">Trang thông tin lớp</div></header>
+
+<div id="loader" class="hidden"><span class="spin big dark"></span><div>Đang tải...</div></div>
+
+<!-- ĐĂNG NHẬP / ĐĂNG KÝ -->
+<section id="home" class="hidden"><main>
+  <div class="card" id="loginBox">
+    <h2>Đăng nhập</h2>
+    <input id="loginUser" placeholder="Tên đăng nhập" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+    <button class="btn" onclick="login(this)">Đăng nhập</button>
+    <div class="msg" id="loginMsg"></div>
+    <p class="muted">Chưa có tài khoản? <span class="link" onclick="toggleAuth('register')">Đăng ký</span></p>
+  </div>
+  <div class="card hidden" id="registerBox">
+    <h2>Đăng ký</h2>
+    <input id="regName" placeholder="Họ và tên">
+    <input id="regUser" placeholder="Tên đăng nhập">
+    <input id="regPass" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+    <button class="btn" onclick="register(this)">Đăng ký</button>
+    <div class="msg" id="regMsg"></div>
+    <p class="muted">Đã có tài khoản? <span class="link" onclick="toggleAuth('login')">Đăng nhập</span></p>
+  </div>
+</main></section>
+
+<!-- SAU ĐĂNG NHẬP -->
+<section id="app" class="hidden">
+  <nav id="nav"></nav>
+  <main>
+    <div id="tab-notice"></div>
+    <div id="tab-contact" class="hidden"></div>
+    <div id="tab-complaint" class="hidden">
+      <div class="card">
+        <h2>📝 Khiếu nại học sinh vi phạm</h2>
+        <p class="muted">Nội dung chỉ gửi tới GVCN và admin để xem xét. Ghi rõ sự việc, thời gian và nêu đúng sự thật.</p>
+        <input id="cpName" placeholder="Tên học sinh vi phạm (nếu biết)">
+        <input id="cpTime" placeholder="Thời gian xảy ra (ví dụ: 8h sáng 10/12)">
+        <textarea id="cpContent" placeholder="Mô tả việc đã xảy ra..."></textarea>
+        <button class="btn" onclick="sendComplaint(this)">Gửi khiếu nại</button>
+        <div class="msg" id="cpMsg"></div>
+      </div>
+    </div>
+    <div id="tab-post" class="hidden"></div>
+    <div id="tab-admin" class="hidden"></div>
+  </main>
+</section>
+
+<script>
+// ===== CẤU HÌNH =====
+const API_URL = "DAN_LINK_WEB_APP_VAO_DAY";
+
+// ===== TIỆN ÍCH =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const spinner = (dark=true, text="Đang tải...") => `<div class="loading-box"><span class="spin ${dark?"dark":""}"></span>${text}</div>`;
+
+let session = JSON.parse(sessionStorage.getItem("session") || "null");
+let state = { settings: {}, notices: [] };
+
+async function api(action, data = {}) {
+  try {
+    const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action, token: session?.token, ...data }) });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: "Không kết nối được máy chủ, thử lại sau." };
+  }
+}
+
+// Bọc thao tác của nút: hiện vòng xoay, khóa nút, tự khôi phục khi xong
+async function busy(btn, fn) {
+  if (btn) {
+    if (btn.disabled) return;
+    btn._html = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>Đang xử lý...';
+  }
+  try { return await fn(); }
+  finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = btn._html; }
+  }
+}
+
+function setMsg(id, text, ok) { const el = $(id); el.className = "msg " + (ok ? "ok" : "err"); el.textContent = text; }
+function showLoader(on) { $("loader").classList.toggle("hidden", !on); }
+
+function toggleAuth(w) {
+  $("loginBox").classList.toggle("hidden", w !== "login");
+  $("registerBox").classList.toggle("hidden", w !== "register");
+}
+
+// ===== ĐĂNG KÝ / ĐĂNG NHẬP =====
+function register(btn) {
+  return busy(btn, async () => {
+    const r = await api("register", { name: $("regName").value.trim(), username: $("regUser").value.trim(), pass: $("regPass").value });
+    if (!r.ok) return setMsg("regMsg", r.error, false);
+    setMsg("regMsg", "Đăng ký thành công, hãy đăng nhập.", true);
+    toggleAuth("login");
+  });
+}
+
+function login(btn) {
+  return busy(btn, async () => {
+    const r = await api("login", { username: $("loginUser").value.trim(), pass: $("loginPass").value });
+    if (!r.ok) return setMsg("loginMsg", r.error, false);
+    session = r;
+    sessionStorage.setItem("session", JSON.stringify(r));
+    await start();
+  });
+}
+
+function logout() { sessionStorage.removeItem("session"); location.reload(); }
+
+// ===== KHỞI ĐỘNG SAU ĐĂNG NHẬP =====
+async function start() {
+  showLoader(true);
+  let r;
+  try { r = await api("getData"); } finally { showLoader(false); }
+  if (!r.ok) return logout();
+
+  state = r;
+  $("title").textContent = r.settings.className || "Lớp 7/2";
+  if (r.settings.primaryColor) document.documentElement.style.setProperty("--main", r.settings.primaryColor);
+
+  $("home").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  buildNav();
+  renderNotices();
+  renderContact();
+  if (canPost()) renderPost();
+  if (session.role === "admin") renderAdmin();
+  showTab("notice");
+}
+
+const canPost = () => session.role === "admin" || session.role === "cbl";
+
+const TABS = [["notice", "📢 Thông báo"], ["contact", "📞 Liên hệ"], ["complaint", "📝 Khiếu nại"]];
+function buildNav() {
+  const tabs = [...TABS];
+  if (canPost()) tabs.push(["post", "✏️ Đăng thông báo"]);
+  if (session.role === "admin") tabs.push(["admin", "🛠 Quản trị"]);
+  $("nav").innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" onclick="showTab('${k}')">${l}</button>`).join("")
+    + `<button class="out" onclick="logout()">Đăng xuất</button>`;
+}
+function showTab(name) {
+  ["notice", "contact", "complaint", "post", "admin"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
+  document.querySelectorAll("nav button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+}
+
+// ===== THÔNG BÁO =====
+function renderNotices() {
+  $("tab-notice").innerHTML = state.notices.length
+    ? state.notices.map(n => `
+      <div class="card">
+        <div class="date">📅 ${esc(n.date)} · ${esc(n.author)}</div>
+        <h2>${esc(n.title)}</h2>
+        <div class="notice-body">${esc(n.content)}</div>
+      </div>`).join("")
+    : '<div class="card empty muted">Chưa có thông báo nào.</div>';
+}
+
+// ===== LIÊN HỆ =====
+function renderContact() {
+  const s = state.settings;
+  const items = [
+    [s.gvcnName || "Giáo viên chủ nhiệm", "Liên hệ khi cần trao đổi về học tập, nề nếp.", s.gvcnPhone, "👩‍🏫"],
+    [s.devName || "Người phát triển web", "Liên hệ khi web có lỗi hoặc cần hỗ trợ.", s.devPhone, "🧑‍💻"]
+  ];
+  $("tab-contact").innerHTML = items.map(([name, desc, phone, icon]) => {
+    const p = (phone || "").replace(/\s/g, "");
+    return `<div class="card row">
+      <div><h2>${icon} ${esc(name)}</h2><div class="muted">${esc(desc)}</div></div>
+      ${p ? `<a class="btn" href="https://zalo.me/${esc(p)}" target="_blank" rel="noopener">Nhắn Zalo</a>`
+          : '<span class="muted">Chưa có SĐT</span>'}
+    </div>`;
+  }).join("");
+}
+
+// ===== ĐĂNG THÔNG BÁO (admin + CBL) =====
+function renderPost() {
+  $("tab-post").innerHTML = `
+    <div class="card"><h2>✏️ Đăng thông báo mới</h2>
+      <input id="ntTitle" placeholder="Tiêu đề">
+      <textarea id="ntContent" placeholder="Nội dung"></textarea>
+      <button class="btn" onclick="addNotice(this)">Đăng</button>
+      <div class="msg" id="ntMsg"></div>
+    </div>
+    <div class="card"><h2>Quản lý thông báo</h2><div id="noticeManage"></div></div>`;
+  renderManage();
+}
+function renderManage() {
+  $("noticeManage").innerHTML = state.notices.length
+    ? state.notices.map(n => `
+      <div class="item row">
+        <div><b>${esc(n.title)}</b><div class="muted">${esc(n.date)}</div></div>
+        <button class="btn red" data-id="${esc(n.id)}" onclick="deleteNotice(this)">Xóa</button>
+      </div>`).join("")
+    : '<div class="muted">Chưa có thông báo.</div>';
+}
+function addNotice(btn) {
+  return busy(btn, async () => {
+    const r = await api("addNotice", { title: $("ntTitle").value.trim(), content: $("ntContent").value.trim() });
+    if (!r.ok) return setMsg("ntMsg", r.error, false);
+    state.notices = r.notices;
+    renderNotices();
+    renderManage();
+    $("ntTitle").value = $("ntContent").value = "";
+    setMsg("ntMsg", "Đã đăng thông báo.", true);
+  });
+}
+function deleteNotice(btn) {
+  if (!confirm("Xóa thông báo này?")) return;
+  return busy(btn, async () => {
+    const r = await api("deleteNotice", { id: btn.dataset.id });
+    if (!r.ok) return alert(r.error);
+    state.notices = r.notices;
+    renderNotices();
+    renderManage();
+  });
+}
+
+// ===== KHIẾU NẠI =====
+function sendComplaint(btn) {
+  return busy(btn, async () => {
+    const r = await api("submitComplaint", {
+      student: $("cpName").value.trim(), time: $("cpTime").value.trim(), content: $("cpContent").value.trim()
+    });
+    if (!r.ok) return setMsg("cpMsg", r.error, false);
+    setMsg("cpMsg", "Đã gửi khiếu nại tới GVCN.", true);
+    $("cpName").value = $("cpTime").value = $("cpContent").value = "";
+  });
+}
+
+// ===== QUẢN TRỊ (admin) =====
+function renderAdmin() {
+  const s = state.settings;
+  const fields = [["className", "Tên lớp"], ["gvcnName", "Tên GVCN"], ["gvcnPhone", "SĐT Zalo GVCN"],
+                  ["devName", "Tên người phát triển"], ["devPhone", "SĐT Zalo người phát triển"], ["primaryColor", "Màu chủ đạo (ví dụ #4f46e5)"]];
+  $("tab-admin").innerHTML = `
+    <div class="card"><h2>⚙️ Cài đặt nội dung</h2>
+      ${fields.map(([k, l]) => `<input data-key="${k}" placeholder="${l}" value="${esc(s[k] || "")}">`).join("")}
+      <button class="btn" onclick="saveSettings(this)">Lưu cài đặt</button>
+      <div class="msg" id="setMsg"></div>
+    </div>
+    <div class="card"><h2>👥 Tạo tài khoản CBL</h2>
+      <input id="cblName" placeholder="Họ tên">
+      <input id="cblUser" placeholder="Tên đăng nhập">
+      <input id="cblPass" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+      <button class="btn" onclick="createCBL(this)">Tạo CBL</button>
+      <div class="msg" id="cblMsg"></div>
+    </div>
+    <div class="card"><h2>Danh sách tài khoản</h2><div id="userList">${spinner()}</div></div>
+    <div class="card"><h2>📋 Khiếu nại</h2><div id="cpList">${spinner()}</div></div>`;
+  loadUsers();
+  loadComplaints();
+}
+
+function saveSettings(btn) {
+  return busy(btn, async () => {
+    const settings = {};
+    document.querySelectorAll("#tab-admin [data-key]").forEach(i => settings[i.dataset.key] = i.value.trim());
+    const r = await api("saveSettings", { settings });
+    if (!r.ok) return setMsg("setMsg", r.error, false);
+    state.settings = r.settings;
+    setMsg("setMsg", "Đã lưu. Tải lại trang để thấy thay đổi.", true);
+  });
+}
+
+function createCBL(btn) {
+  return busy(btn, async () => {
+    const r = await api("createUser", { name: $("cblName").value.trim(), username: $("cblUser").value.trim(), pass: $("cblPass").value });
+    if (!r.ok) return setMsg("cblMsg", r.error, false);
+    setMsg("cblMsg", "Đã tạo tài khoản CBL.", true);
+    $("cblName").value = $("cblUser").value = $("cblPass").value = "";
+    loadUsers();
+  });
+}
+
+async function loadUsers() {
+  $("userList").innerHTML = spinner();
+  const r = await api("listUsers");
+  $("userList").innerHTML = r.ok
+    ? r.users.map(u => `
+        <div class="item row">
+          <span>${esc(u.name)} (${esc(u.username)}) · <b>${esc(u.role)}</b></span>
+          ${u.role !== "admin" && u.username !== session.username
+            ? `<button class="btn red" data-u="${esc(u.username)}" onclick="deleteUser(this)">Xóa</button>` : ""}
+        </div>`).join("")
+    : `<div class="err">${esc(r.error)}</div>`;
+}
+
+function deleteUser(btn) {
+  if (!confirm("Xóa tài khoản " + btn.dataset.u + "?")) return;
+  return busy(btn, async () => {
+    const r = await api("deleteUser", { username: btn.dataset.u });
+    if (!r.ok) return alert(r.error);
+    loadUsers();
+  });
+}
+
+async function loadComplaints() {
+  $("cpList").innerHTML = spinner();
+  const r = await api("listComplaints");
+  if (!r.ok) return $("cpList").innerHTML = `<div class="err">${esc(r.error)}</div>`;
+  $("cpList").innerHTML = r.complaints.length
+    ? r.complaints.map(c => `
+        <div class="item">
+          <div class="date">${esc(c.createdAt)} · gửi bởi ${esc(c.reporter)}</div>
+          <b>HS: ${esc(c.student || "(không ghi)")}</b> · ${esc(c.time)}
+          <div class="notice-body">${esc(c.content)}</div>
+        </div>`).join("")
+    : '<div class="muted">Chưa có khiếu nại.</div>';
+}
+
+// ===== KHỞI ĐỘNG =====
+if (session) start();
+else $("home").classList.remove("hidden");
+</script>
+</body></html>
